@@ -1,0 +1,12 @@
+{
+  "target_cluster": "moving_average:edge_window",
+  "hypothesis": "Source dev của cả 3 tác vụ moving_average dùng range(len(items)-window) nên thiếu cửa sổ cuối, và không từ chối window không dương hoặc dài hơn đầu vào (kể cả đầu vào rỗng) dù issue.md yêu cầu. Test công khai chỉ thử một ca nên không bắt được. Prompt v0 chỉ nhắc chung chung về điều kiện biên.",
+  "lesson": "For rolling means, return one mean for every full window including the last one, and reject a window that is not positive or is longer than the input, even when the input is empty.",
+  "evidence_task_ids": [
+    "dev-moving-average-67f4d2b7bd",
+    "dev-moving-average-e03ee8f35c",
+    "dev-moving-average-fb26dc304b"
+  ],
+  "predicted_delta_pp": 10,
+  "predicted_token_change_pct": 10
+}

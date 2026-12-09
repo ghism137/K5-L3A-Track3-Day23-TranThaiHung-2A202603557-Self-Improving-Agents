@@ -1,3 +1,6 @@
+import json
+import re
+import shutil
 from pathlib import Path
 
 # Cho sẵn trong harness/proposals.py: schema Proposal, bộ đọc JSON nghiêm ngặt và
@@ -19,7 +22,34 @@ def build_reflection_prompt(clusters: list[dict], config_dir: Path, max_cards: i
 
     Xem docs/GUIDE.md § CP3, docs/CONTRACTS.md § Proposer.
     """
-    raise NotImplementedError("TODO T3: build_reflection_prompt")
+    if not isinstance(clusters, list):
+        raise ValueError("clusters phải là danh sách")
+    # Chỉ nhận cụm và evidence thuộc dev: val không bao giờ được đi vào proposer
+    for cluster in clusters:
+        if not isinstance(cluster, dict) or cluster.get("split") != "dev":
+            raise ValueError("Chỉ nhận cụm thuộc dev")
+        if any(not isinstance(item, dict) or item.get("split") != "dev" for item in cluster.get("evidence", [])):
+            raise ValueError("Evidence phải thuộc dev")
+
+    keep = ("suite", "passed", "attempt", "failed_tags")
+    cards = []
+    for cluster in clusters[:max(0, min(3, max_cards))]:
+        events = [{name: item["event"][name] for name in keep if name in item.get("event", {})}
+                  for item in cluster.get("evidence", [])]
+        cards.append({"key": cluster["key"], "count": len(cluster["task_ids"]), "events": events})
+
+    # Cấu hình v0: prompt, skill, memory (đọc nguyên byte để không phụ thuộc kiểu xuống dòng của hệ điều hành)
+    config_dir = Path(config_dir)
+    paths = ["system_prompt.md"] + sorted(f"skills/{item.name}" for item in (config_dir / "skills").glob("*.md"))         + ["memory.jsonl"]
+    config = {rel: (config_dir / rel).read_bytes().decode("utf-8") for rel in paths if (config_dir / rel).is_file()}
+
+    instruction = (
+        "You improve a bugfix agent. Using only the dev failure cards and the current configuration, propose exactly "
+        "one change as a single JSON object with the keys change_type (edit_prompt, add_skill or add_memory), "
+        "target_file, content, target_cluster, hypothesis, predicted_delta_pp and predicted_token_change_pct."
+    )
+    payload = json.dumps({"split": "dev", "cards": cards, "config": config}, ensure_ascii=False, sort_keys=True)
+    return [{"role": "system", "content": instruction}, {"role": "user", "content": payload}]
 
 
 def make_candidate(proposal: Proposal, base_dir: Path, out_dir: Path) -> Path:
@@ -36,4 +66,37 @@ def make_candidate(proposal: Proposal, base_dir: Path, out_dir: Path) -> Path:
 
     Xem docs/GUIDE.md § CP3, docs/CONTRACTS.md § Proposer.
     """
-    raise NotImplementedError("TODO T3: make_candidate")
+    out_dir = Path(out_dir)
+    base_dir = Path(base_dir)
+    target = proposal.target_file
+    if not (target in ("system_prompt.md", "memory.jsonl") or re.fullmatch(r"skills/[\w-]+\.md", target)):
+        raise ValueError("target_file ngoài bề mặt được sửa")
+    if out_dir.exists():
+        raise ValueError("Thư mục ứng viên đã tồn tại")
+    source = base_dir / target
+
+    # Nội dung trước và sau của đúng một tệp
+    before = source.read_bytes().decode("utf-8") if source.is_file() else ""
+    if proposal.change_type == "edit_prompt":
+        after = proposal.content
+    elif proposal.change_type == "add_skill":
+        if source.exists():
+            raise ValueError("Skill đã tồn tại")
+        after = proposal.content
+    elif proposal.change_type == "add_memory":
+        after = before + ("" if not before or before.endswith("\n") else "\n") + proposal.content.strip() + "\n"
+    else:
+        raise ValueError("change_type không hợp lệ")
+    if after == before:
+        raise ValueError("Thay đổi rỗng")
+
+    try:
+        shutil.copytree(base_dir, out_dir)
+        destination = out_dir / target
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(after.encode("utf-8"))
+        write_candidate_record(out_dir, proposal, before, after)
+    except BaseException:
+        shutil.rmtree(out_dir, ignore_errors=True)
+        raise
+    return out_dir
