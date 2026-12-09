@@ -1,0 +1,155 @@
+[
+  {
+    "evidence": [
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-chunk-50ce085b3a"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-chunk-5a0b7d48d0"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-chunk-f227677edf"
+      }
+    ],
+    "hypothesis": "Source dev dùng range(0, len(items)-size+1, size), nên bỏ mất batch cuối khi còn dư (len không chia hết cho size) và trả [] khi items rỗng thay vì từ chối. issue.md yêu cầu giữ batch cuối không đầy đủ, từ chối đầu vào rỗng và size không dương, nhưng hàm không có kiểm tra nào. Test công khai chỉ thử một ca [3,1,4] với size 2 nên không bắt được, evaluator trượt ở tag edge_empty.",
+    "key": "chunk:edge_empty",
+    "split": "dev",
+    "task_ids": [
+      "dev-chunk-50ce085b3a",
+      "dev-chunk-5a0b7d48d0",
+      "dev-chunk-f227677edf"
+    ]
+  },
+  {
+    "evidence": [
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-dedupe-0ca8583033"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-dedupe-8b4a15e2ea"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-dedupe-d3da4beb4a"
+      }
+    ],
+    "hypothesis": "Source dev dùng sorted(set(items), reverse=reverse), nên mất thứ tự xuất hiện đầu tiên mà issue.md yêu cầu (keep the first occurrence in encounter order) và có thể lỗi khi item không so sánh được. Phải dedupe giữ thứ tự gặp trước rồi mới đảo ngược nếu reverse=True. Evaluator trượt ở tag edge_order.",
+    "key": "dedupe:edge_order",
+    "split": "dev",
+    "task_ids": [
+      "dev-dedupe-0ca8583033",
+      "dev-dedupe-8b4a15e2ea",
+      "dev-dedupe-d3da4beb4a"
+    ]
+  },
+  {
+    "evidence": [
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-moving-average-67f4d2b7bd"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-moving-average-e03ee8f35c"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-moving-average-fb26dc304b"
+      }
+    ],
+    "hypothesis": "Source dev dùng range(len(items)-window), thiếu một cửa sổ cuối (đáng ra là len-window+1), và không kiểm tra window <= 0 hay window dài hơn đầu vào (kể cả đầu vào rỗng) trong khi issue.md yêu cầu từ chối các ca đó. Test công khai [4,2,8] với window 2 không đủ để lộ lỗi biên. Evaluator trượt ở tag edge_window.",
+    "key": "moving_average:edge_window",
+    "split": "dev",
+    "task_ids": [
+      "dev-moving-average-67f4d2b7bd",
+      "dev-moving-average-e03ee8f35c",
+      "dev-moving-average-fb26dc304b"
+    ]
+  }
+]
